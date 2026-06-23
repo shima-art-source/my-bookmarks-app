@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Bookmarks</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue-50:  #eff6ff;
+      --blue-100: #dbeafe;
+      --blue-200: #bfdbfe;
+      --blue-400: #60a5fa;
+      --blue-500: #3b82f6;
+      --blue-600: #2563eb;
+      --blue-700: #1d4ed8;
+      --blue-900: #1e3a8a;
+      --gray-50:  #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-400: #9ca3af;
+      --gray-500: #6b7280;
+      --gray-600: #4b5563;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+      --gray-900: #111827;
+      --green-500:#22c55e;
+      --red-500:  #ef4444;
+      --red-600:  #dc2626;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.06);
+      --shadow:    0 1px 3px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -1px rgba(0,0,0,.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -2px rgba(0,0,0,.05);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-900);
+      min-height: 100vh;
+    }
+
+    /* ── Centered screens (setup / passcode) ── */
+    .centered-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: linear-gradient(135deg, var(--blue-50) 0%, #fff 60%);
+    }
+    .screen-card {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--gray-100);
+      width: 100%;
+      max-width: 460px;
+      padding: 40px 36px;
+    }
+    .screen-icon { font-size: 2.8rem; margin-bottom: 14px; display: block; }
+    .screen-card h1 { font-size: 1.55rem; font-weight: 700; margin-bottom: 8px; }
+    .screen-card > p { color: var(--gray-500); font-size: .9rem; line-height: 1.65; margin-bottom: 28px; }
+    .passcode-hint {
+      font-size: .82rem; color: var(--gray-400); margin-top: 8px;
+      display: flex; gap: 6px; align-items: center;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, var(--blue-700) 0%, var(--blue-500) 100%);
+      color: #fff; padding: 24px 24px 20px; box-shadow: var(--shadow-md);
+    }
+    .header-inner {
+      max-width: 1200px; margin: 0 auto; display: flex;
+      align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .header-logo { font-size: 26px; }
+    .header-title { flex: 1; min-width: 0; }
+    .header-title h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; }
+    .header-title p  { opacity: .75; font-size: .85rem; margin-top: 2px; }
+    .role-badge {
+      padding: 4px 12px; border-radius: 999px; font-size: .75rem; font-weight: 700;
+      letter-spacing: .04em; text-transform: uppercase;
+    }
+    .role-badge.admin  { background: rgba(255,255,255,.25); border: 1.5px solid rgba(255,255,255,.55); color: #fff; }
+    .role-badge.viewer { background: rgba(255,255,255,.12); border: 1.5px solid rgba(255,255,255,.28); color: rgba(255,255,255,.85); }
+    .hbtn {
+      background: rgba(255,255,255,.18); border: 1.5px solid rgba(255,255,255,.45);
+      color: #fff; padding: 8px 16px; border-radius: var(--radius-sm);
+      font-size: .85rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: background .15s; text-decoration: none; display: inline-block;
+    }
+    .hbtn:hover { background: rgba(255,255,255,.3); }
+    .hbtn.dim { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.25); }
+
+    /* ── Update-link banner ── */
+    #update-banner {
+      background: #fefce8; border-bottom: 1px solid #fde68a;
+      padding: 10px 24px; display: none; align-items: center;
+      justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    #update-banner.show { display: flex; }
+    .banner-text { font-size: .875rem; color: #92400e; font-weight: 500; }
+    .banner-btn {
+      background: #d97706; color: #fff; border: none; padding: 6px 16px;
+      border-radius: 6px; font-size: .83rem; font-weight: 600; cursor: pointer;
+      transition: background .15s; white-space: nowrap;
+    }
+    .banner-btn:hover { background: #b45309; }
+
+    /* ── Main ── */
+    main { max-width: 1200px; margin: 0 auto; padding: 28px 20px 60px; }
+
+    /* ── Controls ── */
+    .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+    .search-wrap { position: relative; flex: 1; min-width: 200px; }
+    .search-icon {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      color: var(--gray-400); pointer-events: none;
+    }
+    #search {
+      width: 100%; padding: 11px 14px 11px 42px; border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-sm); font-size: .95rem; background: #fff;
+      color: var(--gray-900); box-shadow: var(--shadow-sm); outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    #search:focus { border-color: var(--blue-400); box-shadow: 0 0 0 3px var(--blue-100); }
+    #bookmark-count { color: var(--gray-500); font-size: .875rem; white-space: nowrap; }
+
+    /* ── Filters ── */
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; }
+    .filter-btn {
+      padding: 6px 16px; border-radius: 999px; border: 1.5px solid var(--gray-200);
+      background: #fff; color: var(--gray-600); font-size: .85rem; font-weight: 500;
+      cursor: pointer; transition: all .15s;
+    }
+    .filter-btn:hover { border-color: var(--blue-400); color: var(--blue-600); }
+    .filter-btn.active { background: var(--blue-600); border-color: var(--blue-600); color: #fff; }
+
+    /* ── Grid ── */
+    #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+
+    /* ── Cards ── */
+    .card {
+      background: #fff; border-radius: var(--radius); box-shadow: var(--shadow);
+      border: 1px solid var(--gray-100); display: flex; flex-direction: column;
+      transition: transform .15s, box-shadow .15s; overflow: hidden;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+    .card-accent { height: 4px; background: linear-gradient(90deg, var(--blue-500), var(--blue-400)); }
+    .card-logo { padding: 18px 18px 0; display: flex; align-items: center; justify-content: center; }
+    .card-logo img { max-height: 64px; max-width: 100%; object-fit: contain; }
+    .card-body { padding: 18px 18px 14px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    .card-header { display: flex; align-items: flex-start; gap: 10px; }
+    .favicon {
+      width: 28px; height: 28px; border-radius: 6px; background: var(--blue-50);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; flex-shrink: 0; overflow: hidden;
+    }
+    .favicon img { width: 100%; height: 100%; object-fit: contain; }
+    .card-title { font-size: 1rem; font-weight: 600; color: var(--gray-900); line-height: 1.3; word-break: break-word; }
+    .card-url { font-size: .8rem; color: var(--gray-400); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-notes { font-size: .85rem; color: var(--gray-600); line-height: 1.5; background: var(--gray-50); border-radius: 6px; padding: 8px 10px; }
+    .card-footer { padding: 10px 18px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .category-badge { padding: 3px 10px; background: var(--blue-50); color: var(--blue-700); border-radius: 999px; font-size: .78rem; font-weight: 600; }
+    .card-actions { display: flex; gap: 6px; }
+    .btn-visit {
+      padding: 6px 14px; background: var(--blue-600); color: #fff; border: none;
+      border-radius: 6px; font-size: .82rem; font-weight: 600; cursor: pointer;
+      text-decoration: none; transition: background .15s; display: inline-block;
+    }
+    .btn-visit:hover { background: var(--blue-700); }
+    .btn-delete {
+      width: 32px; height: 32px; border: 1.5px solid var(--gray-200); background: #fff;
+      color: var(--gray-400); border-radius: 6px; cursor: pointer; font-size: 1rem;
+      display: flex; align-items: center; justify-content: center; transition: all .15s;
+    }
+    .btn-delete:hover { border-color: var(--red-500); color: var(--red-500); background: #fff5f5; }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45);
+      backdrop-filter: blur(2px); z-index: 100;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-lg);
+      width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+    }
+    .modal-header {
+      padding: 20px 24px 0; display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-header h2 { font-size: 1.2rem; font-weight: 700; }
+    .btn-close {
+      background: none; border: none; font-size: 1.4rem; color: var(--gray-400);
+      cursor: pointer; padding: 4px; border-radius: 6px; transition: all .15s; line-height: 1;
+    }
+    .btn-close:hover { color: var(--gray-700); background: var(--gray-100); }
+    .modal-body { padding: 20px 24px 24px; }
+
+    /* ── Share modal ── */
+    .share-section { margin-bottom: 20px; }
+    .share-label { font-size: .78rem; font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+    .share-box {
+      background: var(--gray-50); border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm);
+      padding: 11px 14px; font-family: monospace; font-size: .8rem; color: var(--gray-700);
+      word-break: break-all; line-height: 1.5; margin-bottom: 8px;
+    }
+    .btn-copy {
+      width: 100%; padding: 9px; background: var(--blue-600); color: #fff; border: none;
+      border-radius: var(--radius-sm); font-size: .875rem; font-weight: 600; cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-copy:hover { background: var(--blue-700); }
+    .share-note {
+      background: var(--blue-50); border-left: 3px solid var(--blue-400); border-radius: 0 6px 6px 0;
+      padding: 10px 14px; font-size: .82rem; color: var(--gray-600); line-height: 1.65;
+    }
+    .share-note strong { color: var(--gray-800); }
+    .share-note a { color: var(--blue-600); font-weight: 600; text-decoration: none; }
+    .share-note a:hover { text-decoration: underline; }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: .875rem; font-weight: 600; color: var(--gray-700); margin-bottom: 6px; }
+    label span { color: var(--gray-400); font-weight: 400; }
+    input[type="text"], input[type="url"], input[type="password"], textarea, select {
+      width: 100%; padding: 10px 14px; border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-sm); font-size: .95rem; color: var(--gray-900);
+      background: #fff; outline: none; font-family: inherit;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--blue-400); box-shadow: 0 0 0 3px var(--blue-100);
+    }
+    textarea { resize: vertical; min-height: 80px; }
+    .category-row { display: flex; gap: 8px; }
+    .category-row select { flex: 1; }
+    #new-category-input { flex: 1; display: none; }
+    .form-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .btn-primary {
+      flex: 1; padding: 11px; background: var(--blue-600); color: #fff; border: none;
+      border-radius: var(--radius-sm); font-size: .95rem; font-weight: 600; cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-primary:hover { background: var(--blue-700); }
+    .btn-primary:disabled { background: var(--gray-400); cursor: not-allowed; }
+    .btn-secondary {
+      padding: 11px 18px; background: var(--gray-100); color: var(--gray-700); border: none;
+      border-radius: var(--radius-sm); font-size: .95rem; font-weight: 600; cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-secondary:hover { background: var(--gray-200); }
+    .form-error { font-size: .83rem; color: var(--red-600); margin-top: 8px; padding: 7px 10px; background: #fff5f5; border-radius: 6px; display: none; }
+
+    /* ── Phone / SMS ── */
+    .sms-hint { font-size: .83rem; color: var(--gray-500); margin-bottom: 10px; line-height: 1.5; }
+    .phone-input-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .phone-input-row input { flex: 1; }
+    .phone-input-row button {
+      padding: 10px 16px; background: var(--blue-600); color: #fff; border: none;
+      border-radius: var(--radius-sm); font-size: .875rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap; transition: background .15s;
+    }
+    .phone-input-row button:hover { background: var(--blue-700); }
+    .phone-item {
+      display: flex; align-items: center; gap: 8px; padding: 8px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+    .phone-item:last-child { border-bottom: none; }
+    .phone-num { flex: 1; font-size: .9rem; color: var(--gray-700); font-weight: 500; }
+    .btn-sms {
+      padding: 6px 14px; background: var(--green-500); color: #fff; border: none;
+      border-radius: 6px; font-size: .82rem; font-weight: 600; cursor: pointer;
+      text-decoration: none; transition: background .15s; display: inline-block;
+    }
+    .btn-sms:hover { filter: brightness(.9); }
+    .btn-remove-phone {
+      background: none; border: 1.5px solid var(--gray-200); color: var(--gray-400);
+      width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: .85rem;
+      display: flex; align-items: center; justify-content: center; transition: all .15s;
+    }
+    .btn-remove-phone:hover { border-color: var(--red-500); color: var(--red-500); }
+    .phone-empty { color: var(--gray-400); font-size: .83rem; padding: 6px 0; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 28px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--gray-900); color: #fff; padding: 10px 22px;
+      border-radius: 999px; font-size: .9rem; font-weight: 500;
+      box-shadow: var(--shadow-lg); z-index: 200; pointer-events: none;
+      transition: transform .25s cubic-bezier(.34,1.56,.64,1), opacity .25s;
+      opacity: 0;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .screen-card { padding: 28px 20px; }
+      header { padding: 18px 16px 16px; }
+      .header-title h1 { font-size: 1.35rem; }
+      main { padding: 20px 14px 50px; }
+      #grid { grid-template-columns: 1fr; gap: 14px; }
+      .modal-body, .modal-header { padding-left: 18px; padding-right: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Setup screen (first-time admin) ── -->
+<div class="centered-screen" id="setup-screen" style="display:none">
+  <div class="screen-card">
+    <span class="screen-icon">🔖</span>
+    <h1>Create Your Bookmark Dashboard</h1>
+    <p>Choose a passcode — you'll share this with your friends so they can view your bookmarks. No account or email needed.</p>
+    <div class="form-group">
+      <label for="setup-passcode">Your Passcode</label>
+      <input type="text" id="setup-passcode" placeholder='e.g. "sunshine", "friends2024"' autocomplete="off" maxlength="40" />
+      <div class="passcode-hint">💡 Keep it simple — you'll share it with friends</div>
+    </div>
+    <button class="btn-primary" id="btn-setup-go" style="width:100%">Get Started →</button>
+    <div class="form-error" id="setup-error"></div>
+  </div>
+</div>
+
+<!-- ── Passcode screen (viewers) ── -->
+<div class="centered-screen" id="passcode-screen" style="display:none">
+  <div class="screen-card">
+    <span class="screen-icon">🔒</span>
+    <h1>Enter Passcode</h1>
+    <p>This bookmark app is passcode-protected. Enter the passcode the owner shared with you.</p>
+    <div class="form-group">
+      <label for="viewer-passcode">Passcode</label>
+      <input type="password" id="viewer-passcode" placeholder="Enter passcode…" autocomplete="off" />
+    </div>
+    <button class="btn-primary" id="btn-viewer-unlock" style="width:100%">View Bookmarks</button>
+    <div class="form-error" id="viewer-error"></div>
+  </div>
+</div>
+
+<!-- ── Main app ── -->
+<div id="app" style="display:none">
+
+  <!-- Update-link banner (admin only) -->
+  <div id="update-banner">
+    <span class="banner-text">📋 Bookmarks updated — your friends won't see this until you share the new link.</span>
+    <button class="banner-btn" id="btn-banner-share">Copy Updated Link</button>
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <div class="header-logo">🔖</div>
+      <div class="header-title">
+        <h1>My Bookmarks</h1>
+        <p>Your personal link dashboard &nbsp;·&nbsp; Please feel free to use and share your feedback with me</p>
+      </div>
+      <span id="role-badge" class="role-badge"></span>
+      <button class="hbtn dim" id="btn-share" style="display:none">Share ↗</button>
+      <button class="hbtn" id="btn-add-open" style="display:none">+ Add Bookmark</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="controls">
+      <div class="search-wrap">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="search" placeholder="Search bookmarks…" autocomplete="off" />
+      </div>
+      <span id="bookmark-count"></span>
+    </div>
+    <div class="filters" id="filters"></div>
+    <div id="grid"></div>
+  </main>
+</div>
+
+<!-- ── Add Bookmark Modal ── -->
+<div class="modal-overlay" id="add-overlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <h2>Add Bookmark</h2>
+      <button class="btn-close" id="btn-add-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="bookmark-form" autocomplete="off">
+        <div class="form-group">
+          <label for="f-title">Title</label>
+          <input type="text" id="f-title" placeholder="e.g. GitHub" required />
+        </div>
+        <div class="form-group">
+          <label for="f-url">URL</label>
+          <input type="url" id="f-url" placeholder="https://example.com" required />
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <div class="category-row">
+            <select id="f-category"></select>
+            <input type="text" id="new-category-input" placeholder="New category…" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="f-notes">Notes <span>(optional)</span></label>
+          <textarea id="f-notes" placeholder="Any notes about this bookmark…"></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" id="btn-add-cancel">Cancel</button>
+          <button type="submit" class="btn-primary">Save Bookmark</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ── Share Modal ── -->
+<div class="modal-overlay" id="share-overlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <h2>Share Your Bookmarks</h2>
+      <button class="btn-close" id="btn-share-close">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- Short link -->
+      <div class="share-section">
+        <div class="share-label">🔗 Short Link</div>
+        <div class="share-box" id="short-link-box">⏳ Shortening…</div>
+        <button class="btn-copy" id="btn-copy-short" disabled>📋 Copy Short Link</button>
+      </div>
+
+      <!-- Passcode -->
+      <div class="share-section">
+        <div class="share-label">🔑 Passcode</div>
+        <div class="share-box" id="share-passcode-box"></div>
+        <button class="btn-copy" id="btn-copy-passcode">📋 Copy Passcode</button>
+      </div>
+
+      <!-- SMS -->
+      <div class="share-section">
+        <div class="share-label">📱 Send via Text Message</div>
+        <p class="sms-hint">Enter your friend's phone number — the app opens a pre-filled text with the link and passcode ready to send.</p>
+        <div class="phone-input-row">
+          <input type="tel" id="phone-input" placeholder="+1 555 000 0000" />
+          <button id="btn-add-phone">Add</button>
+        </div>
+        <div id="phone-list"><p class="phone-empty">No numbers added yet.</p></div>
+      </div>
+
+      <div class="share-note">
+        <strong>Tip:</strong> When you add or delete bookmarks, re-open Share to get the updated short link and re-send it to friends.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  /* ── Constants ── */
+  const LS_ADMIN = 'bm_admin_v2';    // stores {passcode, bookmarks}
+  const LS_UNLOCK = 'bm_unlock_v1';  // stores passcode hash for viewers (so they don't re-enter)
+
+  const INITIAL_BOOKMARKS = [
+    { id: 's1', title: 'YouTube',          url: 'https://youtube.com',           category: 'Entertainment', notes: 'Watch videos, music, and more.' },
+    { id: 's2', title: 'Yale University',  url: 'https://yale.edu',              category: 'Education',     notes: 'Official Yale University website.', logo: 'https://www.yale.edu/sites/all/themes/yale_blue/images/logo-print.png' },
+    { id: 's3', title: 'Weather',          url: 'https://weather.com',           category: 'Utility',       notes: 'Forecasts and weather updates.' },
+    { id: 's4', title: 'Daily Local News', url: 'https://news.google.com',       category: 'News',          notes: 'Google News — personalized local and world news.' },
+    { id: 's5', title: 'Google Chrome',    url: 'https://www.google.com/chrome', category: 'Utility',       notes: 'Google Chrome browser homepage.' },
+  ];
+
+  /* ── State ── */
+  let bookmarks  = [];
+  let passcode   = '';
+  let isAdmin    = false;
+  let shareData  = null; // decoded from URL (viewer mode)
+  let dirtyShare = false; // bookmarks changed since last share
+
+  /* ── Encoding helpers ── */
+  // Simple XOR obfuscation – keeps URL opaque without added library dependencies.
+  // The link alone is useless; the passcode is needed to unlock.
+  function xorStr(str, key) {
+    return Array.from(str).map((c, i) =>
+      String.fromCharCode(c.charCodeAt(0) ^ key.charCodeAt(i % key.length))
+    ).join('');
+  }
+
+  function encode(data, key) {
+    const json = JSON.stringify(data);
+    const xored = xorStr(json, key);
+    return btoa(unescape(encodeURIComponent(xored)));
+  }
+
+  function decode(b64, key) {
+    try {
+      const xored = decodeURIComponent(escape(atob(b64)));
+      const json = xorStr(xored, key);
+      return JSON.parse(json);
+    } catch { return null; }
+  }
+
+  function hashPasscode(pc) {
+    // Simple deterministic hash for recognition (not security-critical)
+    let h = 0;
+    for (let i = 0; i < pc.length; i++) h = Math.imul(31, h) + pc.charCodeAt(i) | 0;
+    return (h >>> 0).toString(16);
+  }
+
+  /* ── Share link ── */
+  function generateShareLink() {
+    const payload = { bm: bookmarks, ph: hashPasscode(passcode) };
+    const encoded = encode(payload, passcode);
+    const base = window.location.href.split('?')[0].split('#')[0];
+    return base + '?v=' + encoded;
+  }
+
+  /* ── Screens ── */
+  function show(id) {
+    ['setup-screen','passcode-screen','app'].forEach(s => {
+      document.getElementById(s).style.display = s === id ? (id === 'app' ? 'block' : 'flex') : 'none';
+    });
+  }
+
+  function showApp() {
+    show('app');
+    const badge = document.getElementById('role-badge');
+    const addBtn = document.getElementById('btn-add-open');
+    const shareBtn = document.getElementById('btn-share');
+    if (isAdmin) {
+      badge.textContent = 'Admin';
+      badge.className = 'role-badge admin';
+      addBtn.style.display = '';
+      shareBtn.style.display = '';
+    } else {
+      badge.textContent = 'View Only';
+      badge.className = 'role-badge viewer';
+      addBtn.style.display = 'none';
+      shareBtn.style.display = 'none';
+    }
+    render();
+  }
+
+  /* ── Boot ── */
+  (function boot() {
+    const params = new URLSearchParams(window.location.search);
+    const v = params.get('v');
+
+    // Clean URL after reading
+    if (v) {
+      history.replaceState({}, '', window.location.href.split('?')[0]);
+    }
+
+    const adminRaw = localStorage.getItem(LS_ADMIN);
+
+    if (adminRaw) {
+      // Admin returning
+      const data = JSON.parse(adminRaw);
+      passcode  = data.passcode;
+      bookmarks = data.bookmarks || [];
+      isAdmin   = true;
+      showApp();
+      return;
+    }
+
+    if (v) {
+      // Someone opened a share link — need passcode to decode
+      shareData = v; // store the raw encoded string
+
+      // Check if already unlocked (saved passcode hash in localStorage)
+      const savedHash = localStorage.getItem(LS_UNLOCK);
+      if (savedHash) {
+        // Try common decode — we don't have the passcode yet, so we can't decode here.
+        // Show passcode screen anyway (viewer must re-enter after clearing cache).
+      }
+      show('passcode-screen');
+      return;
+    }
+
+    // First-time visitor with no share link
+    show('setup-screen');
+  })();
+
+  /* ── Setup (admin first time) ── */
+  document.getElementById('btn-setup-go').addEventListener('click', () => {
+    const pc = document.getElementById('setup-passcode').value.trim();
+    const err = document.getElementById('setup-error');
+    err.style.display = 'none';
+    if (!pc) { showErr(err, 'Please choose a passcode.'); return; }
+    if (pc.length < 4) { showErr(err, 'Passcode must be at least 4 characters.'); return; }
+    passcode  = pc;
+    bookmarks = [...INITIAL_BOOKMARKS];
+    isAdmin   = true;
+    saveAdmin();
+    showApp();
+    toast('Dashboard created! ');
+  });
+  document.getElementById('setup-passcode').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('btn-setup-go').click();
+  });
+
+  /* ── Viewer unlock ── */
+  document.getElementById('btn-viewer-unlock').addEventListener('click', () => {
+    const pc = document.getElementById('viewer-passcode').value.trim();
+    const err = document.getElementById('viewer-error');
+    err.style.display = 'none';
+    if (!pc) { showErr(err, 'Please enter the passcode.'); return; }
+    if (!shareData) { showErr(err, 'No share link found. Ask the admin for the link.'); return; }
+    const payload = decode(shareData, pc);
+    if (!payload || !Array.isArray(payload.bm) || hashPasscode(pc) !== payload.ph) {
+      showErr(err, 'Wrong passcode. Try again.');
+      document.getElementById('viewer-passcode').value = '';
+      return;
+    }
+    bookmarks = payload.bm;
+    passcode  = pc;
+    isAdmin   = false;
+    localStorage.setItem(LS_UNLOCK, hashPasscode(pc));
+    showApp();
+  });
+  document.getElementById('viewer-passcode').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('btn-viewer-unlock').click();
+  });
+
+  /* ── Persistence ── */
+  function saveAdmin() {
+    localStorage.setItem(LS_ADMIN, JSON.stringify({ passcode, bookmarks }));
+  }
+
+  /* ── Render ── */
+  function categories() {
+    return [...new Set(bookmarks.map(b => b.category).filter(Boolean))].sort();
+  }
+
+  let activeCategory = 'All';
+  let searchQuery    = '';
+
+  function filtered() {
+    const q = searchQuery.toLowerCase();
+    return bookmarks.filter(b => {
+      const mc = activeCategory === 'All' || b.category === activeCategory;
+      const mq = !q || b.title.toLowerCase().includes(q)
+        || (b.category||'').toLowerCase().includes(q)
+        || (b.notes||'').toLowerCase().includes(q);
+      return mc && mq;
+    });
+  }
+
+  function renderFilters() {
+    const el = document.getElementById('filters');
+    el.innerHTML = ['All', ...categories()].map(c =>
+      `<button class="filter-btn${c === activeCategory ? ' active' : ''}" data-cat="${c}">${c}</button>`
+    ).join('');
+    el.querySelectorAll('.filter-btn').forEach(b =>
+      b.addEventListener('click', () => { activeCategory = b.dataset.cat; renderGrid(); })
+    );
+    syncCategorySelect();
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('grid');
+    const items = filtered();
+    document.getElementById('bookmark-count').textContent =
+      `${items.length} bookmark${items.length !== 1 ? 's' : ''}`;
+
+    if (!items.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--gray-400)">
+        <div style="font-size:3rem;margin-bottom:12px">🔍</div>
+        <p style="font-size:1.1rem;font-weight:500">No bookmarks found</p>
+        <small>Try a different search or filter.</small></div>`;
+      return;
+    }
+
+    grid.innerHTML = items.map(b => {
+      const faviconUrl = getFaviconUrl(b.url);
+      const faviconHtml = faviconUrl
+        ? `<img src="${faviconUrl}" alt="" loading="lazy" onerror="faviconFallback(this)" />`
+        : '🔗';
+      const logoHtml = b.logo
+        ? `<div class="card-logo"><img src="${escAttr(b.logo)}" alt="${escAttr(b.title)} logo" loading="lazy" /></div>`
+        : '';
+      const notesHtml = b.notes ? `<div class="card-notes">${escHtml(b.notes)}</div>` : '';
+      const displayUrl = b.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+      const deleteBtn = isAdmin
+        ? `<button class="btn-delete" data-id="${b.id}" title="Delete">🗑</button>`
+        : '';
+      return `
+        <article class="card">
+          <div class="card-accent"></div>
+          ${logoHtml}
+          <div class="card-body">
+            <div class="card-header">
+              <div class="favicon">${faviconHtml}</div>
+              <div>
+                <div class="card-title">${escHtml(b.title)}</div>
+                <div class="card-url" title="${escHtml(b.url)}">${escHtml(displayUrl)}</div>
+              </div>
+            </div>
+            ${notesHtml}
+          </div>
+          <div class="card-footer">
+            <span class="category-badge">${escHtml(b.category || 'Uncategorized')}</span>
+            <div class="card-actions">
+              <a class="btn-visit" href="${escAttr(b.url)}" target="_blank" rel="noopener noreferrer">Visit ↗</a>
+              ${deleteBtn}
+            </div>
+          </div>
+        </article>`;
+    }).join('');
+
+    if (isAdmin) {
+      grid.querySelectorAll('.btn-delete').forEach(btn =>
+        btn.addEventListener('click', () => deleteBookmark(btn.dataset.id))
+      );
+    }
+  }
+
+  function render() { renderFilters(); renderGrid(); }
+
+  /* ── CRUD ── */
+  function deleteBookmark(id) {
+    bookmarks = bookmarks.filter(b => b.id !== id);
+    saveAdmin();
+    markDirty();
+    render();
+    toast('Bookmark deleted');
+  }
+
+  function addBookmark(data) {
+    bookmarks.unshift({ id: 'bm_' + Date.now(), ...data });
+    saveAdmin();
+    markDirty();
+    render();
+    toast('Bookmark saved!');
+  }
+
+  function markDirty() {
+    dirtyShare = true;
+    document.getElementById('update-banner').classList.add('show');
+  }
+
+  /* ── Add bookmark modal ── */
+  const addOverlay = document.getElementById('add-overlay');
+  function openAdd() { addOverlay.classList.add('open'); syncCategorySelect(); document.getElementById('f-title').focus(); }
+  function closeAdd() { addOverlay.classList.remove('open'); document.getElementById('bookmark-form').reset(); document.getElementById('new-category-input').style.display = 'none'; }
+
+  document.getElementById('btn-add-open').addEventListener('click', openAdd);
+  document.getElementById('btn-add-close').addEventListener('click', closeAdd);
+  document.getElementById('btn-add-cancel').addEventListener('click', closeAdd);
+  addOverlay.addEventListener('click', e => { if (e.target === addOverlay) closeAdd(); });
+
+  document.getElementById('f-category').addEventListener('change', function() {
+    const ni = document.getElementById('new-category-input');
+    ni.style.display = this.value === '__new__' ? 'block' : 'none';
+    if (this.value === '__new__') ni.focus(); else ni.value = '';
+  });
+
+  document.getElementById('bookmark-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const title    = document.getElementById('f-title').value.trim();
+    const url      = document.getElementById('f-url').value.trim();
+    const notes    = document.getElementById('f-notes').value.trim();
+    const selVal   = document.getElementById('f-category').value;
+    const newCat   = document.getElementById('new-category-input').value.trim();
+    const category = selVal === '__new__' ? newCat : selVal;
+    if (!title || !url) return;
+    addBookmark({ title, url, category: category || 'Uncategorized', notes });
+    closeAdd();
+  });
+
+  /* ── Share modal ── */
+  const shareOverlay = document.getElementById('share-overlay');
+  let phoneNumbers     = [];
+  let shortLinkCache   = null;
+  let shortLinkForUrl  = null;
+
+  async function shortenLink(longUrl) {
+    try {
+      const res = await fetch('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(longUrl));
+      if (!res.ok) throw new Error();
+      return (await res.text()).trim();
+    } catch {
+      return longUrl; // fallback to full URL if TinyURL is unreachable
+    }
+  }
+
+  function smsBody(shortUrl) {
+    return `Hey! Here's my bookmark collection 🔖\n\nLink: ${shortUrl}\nPasscode: ${passcode}`;
+  }
+
+  function renderPhoneList(shortUrl) {
+    const list = document.getElementById('phone-list');
+    if (!phoneNumbers.length) {
+      list.innerHTML = '<p class="phone-empty">No numbers added yet.</p>';
+      return;
+    }
+    list.innerHTML = phoneNumbers.map((num, i) => {
+      const body = encodeURIComponent(smsBody(shortUrl));
+      return `
+        <div class="phone-item">
+          <span class="phone-num">${escHtml(num)}</span>
+          <a class="btn-sms" href="sms:${encodeURIComponent(num)}?body=${body}" target="_blank">Send SMS</a>
+          <button class="btn-remove-phone" data-idx="${i}" title="Remove">✕</button>
+        </div>`;
+    }).join('');
+    list.querySelectorAll('.btn-remove-phone').forEach(btn =>
+      btn.addEventListener('click', () => {
+        phoneNumbers.splice(parseInt(btn.dataset.idx), 1);
+        renderPhoneList(shortUrl);
+      })
+    );
+  }
+
+  async function openShare() {
+    const longUrl = generateShareLink();
+    document.getElementById('share-passcode-box').textContent = passcode;
+    document.getElementById('short-link-box').textContent = '⏳ Shortening…';
+    document.getElementById('btn-copy-short').disabled = true;
+    renderPhoneList('…');
+    shareOverlay.classList.add('open');
+    dirtyShare = false;
+    document.getElementById('update-banner').classList.remove('show');
+
+    // Use cached short link if bookmarks haven't changed
+    let shortUrl;
+    if (shortLinkForUrl === longUrl && shortLinkCache) {
+      shortUrl = shortLinkCache;
+    } else {
+      shortUrl = await shortenLink(longUrl);
+      shortLinkCache  = shortUrl;
+      shortLinkForUrl = longUrl;
+    }
+    document.getElementById('short-link-box').textContent = shortUrl;
+    document.getElementById('btn-copy-short').disabled = false;
+    renderPhoneList(shortUrl);
+  }
+
+  document.getElementById('btn-share').addEventListener('click', openShare);
+  document.getElementById('btn-share-close').addEventListener('click', () => shareOverlay.classList.remove('open'));
+  shareOverlay.addEventListener('click', e => { if (e.target === shareOverlay) shareOverlay.classList.remove('open'); });
+  document.getElementById('btn-banner-share').addEventListener('click', openShare);
+
+  document.getElementById('btn-copy-short').addEventListener('click', () => {
+    const txt = document.getElementById('short-link-box').textContent;
+    if (txt.startsWith('⏳')) return;
+    navigator.clipboard.writeText(txt).then(() => toast('Short link copied!')).catch(() => toast('Select the link and copy manually'));
+  });
+  document.getElementById('btn-copy-passcode').addEventListener('click', () => {
+    navigator.clipboard.writeText(passcode).then(() => toast('Passcode copied!')).catch(() => toast('Copy failed'));
+  });
+
+  document.getElementById('btn-add-phone').addEventListener('click', () => {
+    const input = document.getElementById('phone-input');
+    const num = input.value.trim();
+    if (!num) return;
+    if (!phoneNumbers.includes(num)) {
+      phoneNumbers.push(num);
+      const shortUrl = document.getElementById('short-link-box').textContent;
+      renderPhoneList(shortUrl.startsWith('⏳') ? '…' : shortUrl);
+    }
+    input.value = '';
+    input.focus();
+  });
+  document.getElementById('phone-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('btn-add-phone').click();
+  });
+
+  /* ── Search ── */
+  document.getElementById('search').addEventListener('input', function() {
+    searchQuery = this.value;
+    renderGrid();
+  });
+
+  /* ── Escape ── */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeAdd(); shareOverlay.classList.remove('open'); }
+  });
+
+  /* ── Category select sync ── */
+  function syncCategorySelect() {
+    const sel = document.getElementById('f-category');
+    const cats = categories();
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">-- Select or type new --</option>` +
+      cats.map(c => `<option value="${escAttr(c)}"${c === cur ? ' selected' : ''}>${escHtml(c)}</option>`).join('') +
+      `<option value="__new__">+ Add new category…</option>`;
+  }
+
+  /* ── Favicon ── */
+  function getFaviconUrl(url) {
+    try {
+      const origin = new URL(url).origin;
+      return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(origin)}&sz=32`;
+    } catch { return null; }
+  }
+  function faviconFallback(img) { img.style.display = 'none'; img.parentElement.textContent = '🔗'; }
+
+  /* ── Toast ── */
+  let toastTimer;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  /* ── Error helper ── */
+  function showErr(el, msg) { el.textContent = msg; el.style.display = 'block'; }
+
+  /* ── Utils ── */
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function escAttr(s) { return escHtml(s); }
+</script>
+</body>
+</html>
